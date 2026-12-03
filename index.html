@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f9fc">
+<title>MyLink — Bookmark Pribadi</title>
+<style>
+:root{
+ color-scheme:light;
+ --bg:#f6f8fb;--paper:#fff;--ink:#172235;--muted:#748197;--line:#e7ecf3;
+ --blue:#2d67bd;--blue-dark:#22549d;--blue-soft:#edf4ff;--danger:#c34242;
+ --shadow:0 8px 28px rgba(26,45,76,.055);--radius:15px
+}
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#111827;--paper:#1b2535;--ink:#edf2f9;--muted:#a0aec0;--line:#303c50;
+ --blue:#78a9f5;--blue-dark:#91b8f7;--blue-soft:#253957;--danger:#ff8585;
+ --shadow:0 8px 28px rgba(0,0,0,.18)
+}
+:root[data-theme="dark"] .cat-head:hover{background:#202d40}
+:root[data-theme="dark"] .sub-row:hover,:root[data-theme="dark"] .sub-link:hover{background:#202d40}
+:root[data-theme="dark"] .btn{background:#202c3e;border-color:var(--line);color:var(--ink)}
+:root[data-theme="dark"] .btn.primary{background:#376fbf;border-color:#376fbf;color:#fff}
+:root[data-theme="dark"] .btn.danger{background:#352528;border-color:#59363b;color:#ff9999}
+:root[data-theme="dark"] .searchbox input,:root[data-theme="dark"] .field input,:root[data-theme="dark"] .field textarea,:root[data-theme="dark"] .field select{background:#131d2b;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .bookmark{background:#1b2535}
+:root[data-theme="dark"] .bm-icon,:root[data-theme="dark"] .favicon{background:#263449}
+:root[data-theme="dark"] .empty{background:#1b2535;border-color:#3b4a61}
+:root[data-theme="dark"] .empty strong{color:#d9e3f1}
+:root[data-theme="dark"] .modal{background:#1b2535}
+:root[data-theme="dark"] .emoji-choice{background:#202c3e;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] .emoji-choice.selected{background:var(--blue-soft);border-color:var(--blue)}
+:root[data-theme="dark"] .icon-btn:hover{background:#2a3950;color:var(--ink)}
+:root[data-theme="dark"] .cat-icon{background:var(--blue-soft)}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #8db6f2;outline-offset:2px}
+.app{max-width:1080px;margin:0 auto;padding:30px 24px 54px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:36px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:43px;height:43px;border-radius:13px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:20px;font-weight:800;box-shadow:0 5px 13px #2d67bd30}
+.brand h1{margin:0;font-size:21px;letter-spacing:-.6px;line-height:1.1}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:10px;letter-spacing:1.5px;font-weight:700}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 13px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:.15s}
+.btn:hover{border-color:#c8d5e7;background:#fbfcfe}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-dark)}
+.btn.danger{color:var(--danger);border-color:#f0dada;background:#fffafa}
+.btn.small{padding:6px 9px;font-size:11px}
+.hero{margin-bottom:24px}
+.kicker{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:var(--blue);font-weight:800}
+.hero h2{font-size:clamp(27px,4vw,36px);letter-spacing:-1.2px;line-height:1.12;margin:8px 0}
+.hero p{margin:0;color:var(--muted);font-size:14px}
+.toolbar{display:flex;gap:10px;align-items:center;margin:24px 0 25px}
+.searchbox{position:relative;flex:1}
+.searchbox span{position:absolute;left:14px;top:10px;color:#94a0b1;font-size:18px}
+.searchbox input{width:100%;border:1px solid var(--line);border-radius:11px;background:#fff;padding:12px 14px 12px 41px;outline:none}
+.searchbox input:focus{border-color:#a9c4eb;box-shadow:0 0 0 3px #2d67bd12}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.section-head h3{font-size:14px;margin:0}
+.muted{color:var(--muted);font-size:12px}
+.category-list{display:grid;gap:11px}
+.category{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.cat-head{width:100%;border:0;background:transparent;color:inherit;display:flex;align-items:center;gap:13px;text-align:left;padding:15px 17px}
+.cat-head:hover{background:#fcfdff}
+.cat-icon{width:40px;height:40px;border-radius:12px;background:var(--blue-soft);display:grid;place-items:center;font-size:19px;flex:none}
+.cat-copy{flex:1;min-width:0}
+.cat-copy strong{display:block;font-size:14px}
+.cat-copy small{color:var(--muted);font-size:11px}
+.chevron{color:#8794a6;font-size:17px;transition:transform .2s}
+.category.open .chevron{transform:rotate(180deg)}
+.cat-tools{display:flex;gap:5px;align-items:center}
+.icon-btn{width:30px;height:30px;border:0;background:transparent;border-radius:8px;color:#7d899a;font-size:14px;display:grid;place-items:center}
+.icon-btn:hover{background:#f0f4f9;color:var(--ink)}
+.sub-list{display:none;border-top:1px solid var(--line);padding:8px 12px 12px}
+.category.open .sub-list{display:block}
+.sub-row{display:flex;align-items:center;gap:8px;padding:3px;border-radius:9px}
+.sub-row:hover{background:#f7f9fc}
+.sub-open{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:0;background:transparent;text-align:left;color:inherit}
+.sub-open strong{font-size:12px;font-weight:650}
+.sub-open small{font-size:10px;color:var(--muted);white-space:nowrap}
+.sub-tools{display:flex;gap:2px}
+.empty{padding:30px 18px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #dce4ef;border-radius:13px}
+.empty strong{display:block;color:#46546a;font-size:13px;margin-bottom:4px}
+.detail{display:none}.detail.active{display:block}
+.home.hidden{display:none}
+.back{border:0;background:transparent;color:var(--blue);padding:0;margin:0 0 20px;font-size:12px;font-weight:750}
+.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:19px}
+.detail-head h2{font-size:27px;letter-spacing:-.7px;margin:4px 0}
+.detail-head p{margin:0;color:var(--muted);font-size:12px}
+.detail-actions{display:flex;gap:7px;flex-wrap:wrap}
+.bookmark-list{display:grid;gap:9px}
+.bookmark{display:flex;align-items:center;gap:12px;padding:13px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:inherit;box-shadow:0 3px 12px #1a2d4c08;transition:.15s}
+.bookmark:hover{border-color:#bfd1eb;transform:translateY(-1px)}
+.bm-icon{width:36px;height:36px;display:grid;place-items:center;background:#f1f5fa;border-radius:10px;font-size:16px;flex:none}
+.bm-copy{flex:1;min-width:0}
+.bm-copy strong{display:block;font-size:12px}
+.bm-copy small{display:block;color:var(--muted);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-copy em{display:block;color:#67758a;font-size:11px;font-style:normal;margin-top:3px}
+.bm-tools{display:flex;gap:3px;align-items:center}
+.external{color:#a0aaba;font-size:14px;padding:0 4px}
+footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
+.modal-backdrop{position:fixed;inset:0;background:#15243a70;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.modal-backdrop.show{display:flex}
+.modal{width:min(100%,470px);max-height:90vh;overflow:auto;background:#fff;border-radius:17px;padding:22px;box-shadow:0 22px 70px #0c172733}
+.modal h3{font-size:18px;margin:0 0 15px}
+.field{display:grid;gap:6px;margin:12px 0}
+.field label{font-size:11px;font-weight:750;color:#526176}
+.field input,.field textarea,.field select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;outline:none;background:white;color:var(--ink);font-size:13px}
+.field textarea{resize:vertical;min-height:65px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#a9c4eb;box-shadow:0 0 0 3px #2d67bd12}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:19px}
+.emoji-grid{display:flex;flex-wrap:wrap;gap:6px}
+.emoji-choice{width:36px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:17px}
+.emoji-choice.selected{border-color:var(--blue);background:var(--blue-soft)}
+.note{font-size:10px;color:var(--muted);margin-top:5px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#172235;color:#fff;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:0 8px 25px #0002}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:650px){
+ .app{padding:20px 15px 40px}
+ header{align-items:flex-start;flex-direction:column;margin-bottom:28px}
+ .top-actions{width:100%}.top-actions .btn{flex:1}
+ .hero h2{font-size:29px}
+ .toolbar{margin:20px 0}
+ .toolbar>.btn{padding:11px}
+ .cat-head{padding:13px}
+ .cat-tools{gap:0}
+ .detail-head{flex-direction:column}
+ .detail-actions{width:100%}.detail-actions .btn{flex:1}
+ .bookmark{padding:11px}
+}
+@media(max-width:390px){.top-actions{display:grid;grid-template-columns:1fr 1fr}.top-actions .btn:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">M</div><div><h1>MyLink</h1><p>PERSONAL BOOKMARK MANAGER</p></div></div>
+ <div class="top-actions">
+  <button class="btn" id="themeBtn" title="Ganti tema" aria-label="Aktifkan mode gelap">☾ <span id="themeLabel">Mode gelap</span></button>
+  <button class="btn" id="exportBtn" title="Unduh cadangan data">↓ Backup</button>
+  <button class="btn" id="importBtn" title="Pulihkan data dari file backup">↑ Import</button>
+  <button class="btn primary" id="addMenuBtn">＋ Tambah</button>
+ </div>
+</header>
+
+<main id="homeView" class="home">
+ <div class="hero"><div class="kicker">Your digital library</div><h2>Simpan. Kelompokkan. Temukan.</h2><p>Semua tautan pentingmu, tertata dalam satu tempat.</p></div>
+ <div class="toolbar">
+  <div class="searchbox"><span>⌕</span><input id="searchInput" type="search" placeholder="Cari kategori, subkategori, atau bookmark…" autocomplete="off"></div>
+  <button class="btn primary" id="addCategoryBtn">＋ Kategori</button>
+ </div>
+ <div class="section-head"><h3>Kategori</h3><span class="muted" id="categoryCount"></span></div>
+ <div class="category-list" id="categoryList"></div>
+</main>
+
+<main id="detailView" class="detail">
+ <button class="back" id="backBtn">← Kembali ke kategori</button>
+ <div class="detail-head">
+  <div><div class="kicker" id="breadcrumb"></div><h2 id="detailTitle"></h2><p id="detailSubtitle">Kumpulan tautan yang kamu simpan.</p></div>
+  <div class="detail-actions">
+   <button class="btn" id="editSubBtn">Edit subkategori</button>
+   <button class="btn primary" id="addBookmarkBtn">＋ Bookmark</button>
+  </div>
+ </div>
+ <div class="bookmark-list" id="bookmarkList"></div>
+</main>
+<footer>MyLink · Gratis digunakan · Data tersimpan di browser perangkat ini</footer>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+ <div class="modal"><h3 id="modalTitle">Tambah</h3><div id="modalBody"></div>
+  <div class="modal-actions"><button class="btn" id="cancelBtn">Batal</button><button class="btn primary" id="saveBtn">Simpan</button></div>
+ </div>
+</div>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const STORAGE_KEY="mylink.data.v2";
+const starterData=[
+ {id:"work",name:"Work",icon:"▣",subs:[
+  {id:"administrasi",name:"Administrasi",bookmarks:[{id:"drive",title:"Google Drive",url:"https://drive.google.com",desc:"Penyimpanan dokumen",icon:"↗"}]},
+  {id:"google-workspace",name:"Google Workspace",bookmarks:[{id:"docs",title:"Google Docs",url:"https://docs.google.com",desc:"Pengolah dokumen",icon:"D"},{id:"sheets",title:"Google Sheets",url:"https://sheets.google.com",desc:"Spreadsheet",icon:"▤"},{id:"forms",title:"Google Forms",url:"https://forms.google.com",desc:"Membuat formulir",icon:"▧"}]},
+  {id:"akademik",name:"Akademik",bookmarks:[]}
+ ]},
+ {id:"design",name:"Design",icon:"✦",subs:[
+  {id:"canva",name:"Canva",bookmarks:[{id:"canva-site",title:"Canva",url:"https://www.canva.com",desc:"Desain grafis",icon:"✦"}]},
+  {id:"inspirasi",name:"Inspirasi Desain",bookmarks:[]}
+ ]},
+ {id:"development",name:"Development",icon:"⌘",subs:[
+  {id:"ai-tools",name:"AI Tools",bookmarks:[{id:"chatgpt",title:"ChatGPT",url:"https://chatgpt.com",desc:"AI assistant",icon:"✧"},{id:"claude",title:"Claude",url:"https://claude.ai",desc:"AI assistant",icon:"✳"}]},
+  {id:"website",name:"Website & WordPress",bookmarks:[{id:"wordpress",title:"WordPress",url:"https://wordpress.org",desc:"CMS website",icon:"W"}]}
+ ]},
+ {id:"personal",name:"Personal",icon:"♡",subs:[
+  {id:"social",name:"Social Media",bookmarks:[{id:"instagram",title:"Instagram",url:"https://www.instagram.com",desc:"Media sosial",icon:"◎"}]},
+  {id:"shopping",name:"Shopping",bookmarks:[]}
+ ]}
+];
+const emojiOptions=["▦","▣","✦","⌘","♡","✧","✳","⚙","📁","💼","🎨","💻","📚","🔬","🌐","📌","🧠","🎓","📷","🛒","🎧","✉","🗂","⭐"];
+let data=loadData(),activeSubId=null,modalAction=null,selectedEmoji="▦",toastTimer;
+function uid(){return "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
+function clone(x){return JSON.parse(JSON.stringify(x))}
+function loadData(){
+ try{const raw=localStorage.getItem(STORAGE_KEY);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))return parsed}}catch(e){}
+ // Migrate the first prototype's storage key if present.
+ try{const old=JSON.parse(localStorage.getItem("mylink-data"));if(Array.isArray(old))return normalize(old)}catch(e){}
+ return clone(starterData);
+}
+function normalize(items){
+ return items.map(c=>({id:c.id||uid(),name:String(c.name||"Kategori"),icon:c.icon||"▦",subs:(c.subs||[]).map(s=>({id:s.id||uid(),name:String(s.name||"Subkategori"),bookmarks:(s.bookmarks||[]).map(b=>({id:b.id||uid(),title:String(b.title||"Bookmark"),url:String(b.url||""),desc:String(b.desc||""),icon:b.icon||"↗"}))}))}));
+}
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));renderCategories();if(activeSubId)renderDetail()}
+function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
+function findSub(id){for(const cat of data){const sub=cat.subs.find(s=>s.id===id);if(sub)return {cat,sub}}return null}
+function showToast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400)}
+function renderCategories(filter=""){
+ const list=document.getElementById("categoryList");list.innerHTML="";const q=filter.trim().toLowerCase();let shown=0;
+ data.forEach(cat=>{
+  const matchingSubs=cat.subs.filter(sub=>{
+   const text=[cat.name,sub.name,...sub.bookmarks.flatMap(b=>[b.title,b.url,b.desc])].join(" ").toLowerCase();
+   return !q||text.includes(q);
+  });
+  if(q&&!matchingSubs.length)return;
+  shown++;
+  const article=document.createElement("section");article.className="category";article.dataset.category=cat.id;
+  const subCount=cat.subs.length,bookmarkCount=cat.subs.reduce((n,s)=>n+s.bookmarks.length,0);
+  article.innerHTML=`<div class="cat-head">
+   <span class="cat-icon">${escapeHTML(cat.icon||"▦")}</span>
+   <span class="cat-copy"><strong>${escapeHTML(cat.name)}</strong><small>${subCount} subkategori · ${bookmarkCount} bookmark</small></span>
+   <span class="cat-tools"><button class="icon-btn edit-cat" title="Edit kategori" aria-label="Edit kategori">✎</button><button class="icon-btn delete-cat" title="Hapus kategori" aria-label="Hapus kategori">⌫</button><span class="chevron">⌄</span></span>
+  </div><div class="sub-list">${matchingSubs.map(sub=>`<div class="sub-row" data-subrow="${escapeHTML(sub.id)}">
+   <button class="sub-open" data-open="${escapeHTML(sub.id)}"><strong>${escapeHTML(sub.name)}</strong><small>${sub.bookmarks.length} tautan　→</small></button>
+   <div class="sub-tools"><button class="icon-btn edit-sub" data-edit-sub="${escapeHTML(sub.id)}" title="Edit subkategori" aria-label="Edit subkategori">✎</button><button class="icon-btn delete-sub" data-delete-sub="${escapeHTML(sub.id)}" title="Hapus subkategori" aria-label="Hapus subkategori">⌫</button></div>
+  </div>`).join("")||`<div class="muted" style="padding:10px">Belum ada subkategori.</div>`}</div>`;
+  const head=article.querySelector(".cat-head");
+  head.addEventListener("click",e=>{if(e.target.closest("button"))return;article.classList.toggle("open")});
+  article.querySelector(".edit-cat").onclick=()=>editCategory(cat.id);
+  article.querySelector(".delete-cat").onclick=()=>deleteCategory(cat.id);
+  article.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openSub(b.dataset.open));
+  article.querySelectorAll("[data-edit-sub]").forEach(b=>b.onclick=()=>editSub(b.dataset.editSub));
+  article.querySelectorAll("[data-delete-sub]").forEach(b=>b.onclick=()=>deleteSub(b.dataset.deleteSub));
+  if(q)article.classList.add("open");
+  list.appendChild(article);
+ });
+ document.getElementById("categoryCount").textContent=`${shown} kategori`;
+ if(!shown)list.innerHTML='<div class="empty"><strong>Tidak ada hasil yang cocok.</strong>Coba kata kunci lainnya.</div>';
+}
+function openSub(id){if(!findSub(id))return;activeSubId=id;document.getElementById("homeView").classList.add("hidden");document.getElementById("detailView").classList.add("active");renderDetail();window.scrollTo({top:0,behavior:"smooth"})}
+function goHome(){activeSubId=null;document.getElementById("detailView").classList.remove("active");document.getElementById("homeView").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"})}
+function renderDetail(){
+ const found=findSub(activeSubId);if(!found){goHome();return}
+ document.getElementById("breadcrumb").textContent=found.cat.name;
+ document.getElementById("detailTitle").textContent=found.sub.name;
+ document.getElementById("detailSubtitle").textContent=`${found.sub.bookmarks.length} bookmark tersimpan`;
+ const list=document.getElementById("bookmarkList");list.innerHTML="";
+ found.sub.bookmarks.forEach(b=>{
+  const row=document.createElement("div");row.className="bookmark";
+  row.innerHTML=`<span class="bm-icon">${escapeHTML(b.icon||"↗")}</span><span class="bm-copy"><strong>${escapeHTML(b.title)}</strong><small>${escapeHTML(b.url)}</small>${b.desc?`<em>${escapeHTML(b.desc)}</em>`:""}</span><span class="bm-tools"><button class="icon-btn edit-bookmark" title="Edit bookmark" aria-label="Edit bookmark">✎</button><button class="icon-btn delete-bookmark" title="Hapus bookmark" aria-label="Hapus bookmark">⌫</button><span class="external">↗</span></span>`;
+  row.querySelector(".bm-copy").addEventListener("click",()=>window.open(b.url,"_blank","noopener,noreferrer"));
+  row.querySelector(".bm-icon").addEventListener("click",()=>window.open(b.url,"_blank","noopener,noreferrer"));
+  row.querySelector(".external").addEventListener("click",()=>window.open(b.url,"_blank","noopener,noreferrer"));
+  row.querySelector(".edit-bookmark").onclick=()=>editBookmark(b.id);
+  row.querySelector(".delete-bookmark").onclick=()=>deleteBookmark(b.id);
+  list.appendChild(row);
+ });
+ if(!found.sub.bookmarks.length)list.innerHTML='<div class="empty"><strong>Belum ada bookmark.</strong>Tambahkan tautan pertamamu dengan tombol “＋ Bookmark”.</div>';
+}
+function openModal(title,body,action){document.getElementById("modalTitle").textContent=title;document.getElementById("modalBody").innerHTML=body;modalAction=action;document.getElementById("modalBackdrop").classList.add("show");const first=document.querySelector("#modalBody input");if(first)setTimeout(()=>first.focus(),40)}
+function closeModal(){document.getElementById("modalBackdrop").classList.remove("show");modalAction=null}
+function emojiPicker(value){selectedEmoji=value||"▦";return `<div class="field"><label>Ikon</label><div class="emoji-grid">${emojiOptions.map(e=>`<button type="button" class="emoji-choice ${e===selectedEmoji?"selected":""}" data-emoji="${escapeHTML(e)}">${escapeHTML(e)}</button>`).join("")}</div><div class="note">Pilih ikon untuk membedakan kategori atau tautan.</div></div>`}
+function bindEmoji(){document.querySelectorAll("[data-emoji]").forEach(b=>b.onclick=()=>{selectedEmoji=b.dataset.emoji;document.querySelectorAll("[data-emoji]").forEach(x=>x.classList.toggle("selected",x===b))})}
+function categoryForm(cat){
+ selectedEmoji=cat?.icon||"▦";
+ openModal(cat?"Edit kategori":"Tambah kategori",`<div class="field"><label>Nama kategori</label><input id="fName" maxlength="60" placeholder="Contoh: Research" value="${escapeHTML(cat?.name||"")}"></div>${emojiPicker(selectedEmoji)}`,()=>{
+  const name=document.getElementById("fName").value.trim();if(!name)return showToast("Masukkan nama kategori.");
+  if(cat){cat.name=name;cat.icon=selectedEmoji}else data.push({id:uid(),name,icon:selectedEmoji,subs:[]});
+  persist();closeModal();showToast(cat?"Kategori diperbarui.":"Kategori ditambahkan.");
+ });bindEmoji();
+}
+function editCategory(id){const cat=data.find(c=>c.id===id);if(cat)categoryForm(cat)}
+function deleteCategory(id){const cat=data.find(c=>c.id===id);if(!cat)return;if(confirm(`Hapus kategori "${cat.name}" beserta semua subkategori dan bookmark di dalamnya?`)){data=data.filter(c=>c.id!==id);persist();showToast("Kategori dihapus.")}}
+function subForm(sub=null){
+ const options=data.map(c=>`<option value="${escapeHTML(c.id)}" ${sub&&c.id===findSub(sub.id)?.cat.id?"selected":""}>${escapeHTML(c.name)}</option>`).join("");
+ if(!data.length)return showToast("Buat kategori terlebih dahulu.");
+ openModal(sub?"Edit subkategori":"Tambah subkategori",`<div class="field"><label>Kategori induk</label><select id="fCat">${options}</select></div><div class="field"><label>Nama subkategori</label><input id="fName" maxlength="60" placeholder="Contoh: Referensi" value="${escapeHTML(sub?.name||"")}"></div>`,()=>{
+  const cat=data.find(c=>c.id===document.getElementById("fCat").value),name=document.getElementById("fName").value.trim();if(!cat||!name)return showToast("Lengkapi kategori dan nama subkategori.");
+  if(sub){const old=findSub(sub.id);old.cat.subs=old.cat.subs.filter(s=>s.id!==sub.id);sub.name=name;cat.subs.push(sub)}else cat.subs.push({id:uid(),name,bookmarks:[]});
+  persist();closeModal();showToast(sub?"Subkategori diperbarui.":"Subkategori ditambahkan.");
+ });
+}
+function editSub(id){const found=findSub(id);if(found)subForm(found.sub)}
+function deleteSub(id){const found=findSub(id);if(!found)return;if(confirm(`Hapus subkategori "${found.sub.name}" beserta semua bookmark di dalamnya?`)){found.cat.subs=found.cat.subs.filter(s=>s.id!==id);if(activeSubId===id)goHome();persist();showToast("Subkategori dihapus.")}}
+function bookmarkForm(bookmark=null){
+ const found=findSub(activeSubId);if(!found)return;
+ openModal(bookmark?"Edit bookmark":"Tambah bookmark",`<div class="field"><label>Nama website</label><input id="fTitle" maxlength="100" placeholder="Contoh: Google Scholar" value="${escapeHTML(bookmark?.title||"")}"></div><div class="field"><label>URL / alamat website</label><input id="fUrl" type="url" placeholder="https://…" value="${escapeHTML(bookmark?.url||"")}"></div><div class="field"><label>Catatan (opsional)</label><textarea id="fDesc" maxlength="220" placeholder="Keterangan singkat">${escapeHTML(bookmark?.desc||"")}</textarea></div><div class="field"><label>Ikon bookmark</label><input id="fIcon" maxlength="4" value="${escapeHTML(bookmark?.icon||"↗")}" placeholder="↗"><div class="note">Bisa menggunakan emoji atau satu karakter, misalnya 📚 atau G.</div></div>`,()=>{
+  const title=document.getElementById("fTitle").value.trim();let url=document.getElementById("fUrl").value.trim();const desc=document.getElementById("fDesc").value.trim();const icon=document.getElementById("fIcon").value.trim()||"↗";
+  if(!title||!url)return showToast("Nama website dan URL wajib diisi.");
+  if(!/^https?:\/\//i.test(url))url="https://"+url;
+  try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw Error()}catch(e){return showToast("Alamat URL belum valid.")}
+  if(bookmark){Object.assign(bookmark,{title,url,desc,icon})}else found.sub.bookmarks.push({id:uid(),title,url,desc,icon});
+  persist();closeModal();showToast(bookmark?"Bookmark diperbarui.":"Bookmark ditambahkan.");
+ });
+}
+function editBookmark(id){const found=findSub(activeSubId);const bm=found?.sub.bookmarks.find(b=>b.id===id);if(bm)bookmarkForm(bm)}
+function deleteBookmark(id){const found=findSub(activeSubId);const bm=found?.sub.bookmarks.find(b=>b.id===id);if(!bm)return;if(confirm(`Hapus bookmark "${bm.title}"?`)){found.sub.bookmarks=found.sub.bookmarks.filter(b=>b.id!==id);persist();showToast("Bookmark dihapus.")}}
+function showAddMenu(){
+ openModal("Tambah item",`<div class="field"><button class="btn" id="menuCategory" style="width:100%">＋ Kategori baru</button></div><div class="field"><button class="btn" id="menuSub" style="width:100%">＋ Subkategori baru</button></div><div class="field"><button class="btn" id="menuBookmark" style="width:100%">＋ Bookmark baru</button></div><p class="note">Bookmark ditambahkan ke subkategori yang sedang dibuka.</p>`,()=>closeModal());
+ document.getElementById("menuCategory").onclick=()=>categoryForm();
+ document.getElementById("menuSub").onclick=()=>subForm();
+ document.getElementById("menuBookmark").onclick=()=>{if(!activeSubId){showToast("Buka subkategori terlebih dahulu untuk menambahkan bookmark.");return}bookmarkForm()};
+}
+function exportBackup(){
+ const payload={app:"MyLink",version:2,exportedAt:new Date().toISOString(),categories:data};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="mylink-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast("File backup berhasil dibuat.");
+}
+async function importBackup(file){
+ try{
+  const parsed=JSON.parse(await file.text());const incoming=Array.isArray(parsed)?parsed:parsed.categories;
+  if(!Array.isArray(incoming))throw Error("Format file tidak dikenali.");
+  const clean=normalize(incoming);
+  if(!confirm("Impor akan mengganti seluruh data MyLink yang tersimpan di browser ini. Lanjutkan?"))return;
+  data=clean;persist();goHome();showToast("Backup berhasil dipulihkan.");
+ }catch(e){showToast("File backup tidak valid atau rusak.")}
+}
+document.getElementById("addMenuBtn").onclick=showAddMenu;
+document.getElementById("addCategoryBtn").onclick=()=>categoryForm();
+document.getElementById("addBookmarkBtn").onclick=()=>bookmarkForm();
+document.getElementById("editSubBtn").onclick=()=>{const found=findSub(activeSubId);if(found)subForm(found.sub)};
+document.getElementById("backBtn").onclick=goHome;
+document.getElementById("cancelBtn").onclick=closeModal;
+document.getElementById("saveBtn").onclick=()=>{if(modalAction)modalAction()};
+document.getElementById("modalBackdrop").addEventListener("click",e=>{if(e.target.id==="modalBackdrop")closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+document.getElementById("searchInput").addEventListener("input",e=>renderCategories(e.target.value));
+document.getElementById("exportBtn").onclick=exportBackup;
+document.getElementById("importBtn").onclick=()=>document.getElementById("importFile").click();
+document.getElementById("importFile").onchange=e=>{const file=e.target.files?.[0];if(file)importBackup(file);e.target.value=""};
+
+function applyTheme(theme){
+ const isDark=theme==="dark";
+ document.documentElement.dataset.theme=isDark?"dark":"light";
+ document.getElementById("themeBtn").innerHTML=isDark?'☀ <span id="themeLabel">Mode terang</span>':'☾ <span id="themeLabel">Mode gelap</span>';
+ document.getElementById("themeBtn").setAttribute("aria-label",isDark?"Aktifkan mode terang":"Aktifkan mode gelap");
+ document.getElementById("themeBtn").title=isDark?"Ganti ke mode terang":"Ganti ke mode gelap";
+ try{localStorage.setItem("mylink.theme",isDark?"dark":"light")}catch(e){}
+}
+let savedTheme="light";
+try{savedTheme=localStorage.getItem("mylink.theme")||"light"}catch(e){}
+applyTheme(savedTheme);
+document.getElementById("themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+renderCategories();
+</script>
+</body>
+</html>
