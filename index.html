@@ -88,6 +88,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:18px;ma
 .empty strong{display:block;color:#46546a;font-size:13px;margin-bottom:4px}
 .detail{display:none}.detail.active{display:block}
 .home.hidden{display:none}
+.app.hidden{display:none}
 .back{border:0;background:transparent;color:var(--blue);padding:0;margin:0 0 20px;font-size:12px;font-weight:750}
 .detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:19px}
 .detail-head h2{font-size:27px;letter-spacing:-.7px;margin:4px 0}
@@ -120,6 +121,31 @@ footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
 .note{font-size:10px;color:var(--muted);margin-top:5px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,15px);background:#172235;color:#fff;padding:10px 15px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:0 8px 25px #0002}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+
+.login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:
+ radial-gradient(circle at 15% 15%,rgba(45,103,189,.10),transparent 34%),
+ radial-gradient(circle at 85% 85%,rgba(45,103,189,.08),transparent 32%),var(--bg)}
+.login-screen.hidden{display:none}
+.login-card{width:min(100%,420px);background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:30px;box-shadow:var(--shadow)}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:25px}
+.login-brand .logo{width:48px;height:48px}
+.login-brand h1{margin:0;font-size:23px;letter-spacing:-.7px}
+.login-brand p{margin:3px 0 0;color:var(--muted);font-size:10px;letter-spacing:1.4px;font-weight:700}
+.login-card h2{font-size:23px;letter-spacing:-.6px;margin:0 0 6px}
+.login-intro{font-size:13px;color:var(--muted);margin:0 0 20px}
+.login-card .field{margin:14px 0}
+.login-card .field label{font-size:12px}
+.login-card .field input{padding:12px 13px;font-size:14px}
+.login-submit{width:100%;padding:12px;margin-top:8px}
+.login-switch{font-size:12px;color:var(--muted);text-align:center;margin:18px 0 0}
+.login-switch button{border:0;background:transparent;color:var(--blue);font-weight:750;padding:0 3px}
+.login-message{font-size:12px;min-height:18px;margin:12px 0 0;color:var(--danger)}
+.login-top{display:flex;justify-content:flex-end;margin-bottom:12px}
+.login-top .btn{background:var(--paper)}
+.auth-loading{color:var(--muted);font-size:12px;text-align:center;margin-top:14px}
+:root[data-theme="dark"] .login-card{background:var(--paper)}
+@media(max-width:480px){.login-card{padding:24px 20px;border-radius:18px}}
+
 @media(max-width:650px){
  .app{padding:20px 15px 40px}
  header{align-items:flex-start;flex-direction:column;margin-bottom:28px}
@@ -137,14 +163,36 @@ footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
 </style>
 </head>
 <body>
-<div class="app">
+
+<section id="loginScreen" class="login-screen">
+ <div style="width:min(100%,420px)">
+  <div class="login-top">
+   <button class="btn" id="loginThemeBtn" type="button">☾ Mode gelap</button>
+  </div>
+  <div class="login-card">
+   <div class="login-brand"><div class="logo">M</div><div><h1>MyLink</h1><p>PERSONAL BOOKMARK MANAGER</p></div></div>
+   <h2 id="loginHeading">Selamat datang kembali</h2>
+   <p class="login-intro" id="loginIntro">Masuk untuk mengakses dan menyinkronkan bookmark pribadi Anda.</p>
+   <form id="authForm">
+    <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="email" placeholder="nama@email.com" required></div>
+    <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter" minlength="6" required></div>
+    <button class="btn primary login-submit" id="authSubmit" type="submit">Masuk ke MyLink</button>
+   </form>
+   <p class="login-message" id="loginMessage" role="status" aria-live="polite"></p>
+   <p class="login-switch"><span id="switchPrompt">Belum punya akun?</span> <button type="button" id="switchAuth">Buat akun</button></p>
+   <p class="auth-loading" id="authLoading">Memeriksa sesi akun…</p>
+  </div>
+ </div>
+</section>
+
+<div class="app hidden" id="mainApp">
 <header>
  <div class="brand"><div class="logo">M</div><div><h1>MyLink</h1><p>PERSONAL BOOKMARK MANAGER</p></div></div>
  <div class="top-actions">
   <button class="btn" id="themeBtn" title="Ganti tema" aria-label="Aktifkan mode gelap">☾ <span id="themeLabel">Mode gelap</span></button>
   <button class="btn" id="exportBtn" title="Unduh cadangan data">↓ Backup</button>
   <button class="btn" id="importBtn" title="Pulihkan data dari file backup">↑ Import</button>
-  <button class="btn" id="accountBtn" title="Masuk dan sinkronkan data">☁ Login</button>
+  <button class="btn" id="accountBtn" title="Keluar dari akun">↪ Keluar</button>
   <button class="btn primary" id="addMenuBtn">＋ Tambah</button>
  </div>
 </header>
@@ -254,13 +302,66 @@ async function loadCloudData(){
 }
 function updateAccountButton(){
  const btn=document.getElementById("accountBtn");
- if(!btn)return;
- btn.textContent=currentUser?"☁ "+(currentUser.email||"Akun")+" · Keluar":"☁ Login";
- btn.title=currentUser?"Keluar dari akun MyLink":"Masuk dan sinkronkan data";
+ if(btn){btn.textContent="↪ Keluar";btn.title="Keluar dari akun MyLink";}
  document.getElementById("appFooter").textContent=currentUser
   ?"MyLink · Tersinkronisasi dengan akun "+currentUser.email
-  :"MyLink · Login untuk menyinkronkan bookmark antarperangkat";
+  :"MyLink · Sesi akun tidak aktif";
 }
+function showLogin(message=""){
+ document.getElementById("mainApp").classList.add("hidden");
+ document.getElementById("loginScreen").classList.remove("hidden");
+ document.getElementById("authLoading").textContent="";
+ if(message)document.getElementById("loginMessage").textContent=message;
+}
+function showApp(){
+ document.getElementById("loginScreen").classList.add("hidden");
+ document.getElementById("mainApp").classList.remove("hidden");
+ updateAccountButton();
+}
+let authMode="login";
+function setAuthMode(mode){
+ authMode=mode==="signup"?"signup":"login";
+ document.getElementById("loginHeading").textContent=authMode==="signup"?"Buat akun MyLink":"Selamat datang kembali";
+ document.getElementById("loginIntro").textContent=authMode==="signup"
+  ?"Daftar menggunakan email dan password untuk menyimpan bookmark secara online."
+  :"Masuk untuk mengakses dan menyinkronkan bookmark pribadi Anda.";
+ document.getElementById("authSubmit").textContent=authMode==="signup"?"Daftar akun":"Masuk ke MyLink";
+ document.getElementById("switchPrompt").textContent=authMode==="signup"?"Sudah punya akun?":"Belum punya akun?";
+ document.getElementById("switchAuth").textContent=authMode==="signup"?"Masuk":"Buat akun";
+ document.getElementById("loginPassword").setAttribute("autocomplete",authMode==="signup"?"new-password":"current-password");
+ document.getElementById("loginMessage").textContent="";
+}
+async function handleAuthSubmit(event){
+ event.preventDefault();
+ const email=document.getElementById("loginEmail").value.trim();
+ const password=document.getElementById("loginPassword").value;
+ const submit=document.getElementById("authSubmit");
+ const message=document.getElementById("loginMessage");
+ if(!supabaseClient){message.textContent="Koneksi Supabase belum tersedia. Periksa config.js dan koneksi internet.";return;}
+ if(!email||password.length<6){message.textContent="Masukkan email dan password minimal 6 karakter.";return;}
+ submit.disabled=true;submit.textContent=authMode==="signup"?"Mendaftarkan…":"Memproses…";message.textContent="";
+ try{
+  if(authMode==="signup"){
+   const {data:result,error}=await supabaseClient.auth.signUp({email,password});
+   if(error)throw error;
+   if(result.session&&result.user){
+    currentUser=result.user;await loadCloudData();showApp();
+   }else{
+    message.textContent="Pendaftaran berhasil. Silakan periksa email untuk verifikasi, lalu masuk.";
+    setAuthMode("login");
+   }
+  }else{
+   const {data:result,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   currentUser=result.user;await loadCloudData();showApp();
+  }
+ }catch(error){
+  message.textContent="Tidak dapat melanjutkan: "+(error.message||"Terjadi kesalahan.");
+ }finally{
+  submit.disabled=false;submit.textContent=authMode==="signup"?"Daftar akun":"Masuk ke MyLink";
+ }
+}
+
 function accountDialog(){
  if(currentUser){
   if(confirm("Keluar dari akun MyLink? Data online tetap tersimpan.")){
@@ -294,21 +395,41 @@ function accountDialog(){
  };
 }
 async function initCloud(){
+ showLogin();
  const cfg=window.MYLINK_SUPABASE_CONFIG||{};
  if(!cfg.url||!cfg.anonKey||cfg.url.includes("GANTI_")||cfg.anonKey.includes("GANTI_")){
-  updateAccountButton();return;
+  document.getElementById("authLoading").textContent="Konfigurasi Supabase belum tersedia.";
+  document.getElementById("loginMessage").textContent="Periksa file config.js.";
+  return;
  }
- if(!window.supabase?.createClient){showToast("Koneksi layanan database gagal dimuat.");return;}
+ if(!window.supabase?.createClient){
+  document.getElementById("authLoading").textContent="Layanan autentikasi gagal dimuat.";
+  document.getElementById("loginMessage").textContent="Periksa koneksi internet atau pemblokir CDN.";
+  return;
+ }
  supabaseClient=window.supabase.createClient(cfg.url,cfg.anonKey);
- const {data:{session}}=await supabaseClient.auth.getSession();
- currentUser=session?.user||null;
- updateAccountButton();
- if(currentUser)await loadCloudData();
- supabaseClient.auth.onAuthStateChange((event,session)=>{
-  currentUser=session?.user||null;updateAccountButton();
-  if(currentUser){setTimeout(()=>loadCloudData(),0);}
-  else{showToast("Anda telah keluar dari akun.");}
- });
+ try{
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  currentUser=session?.user||null;
+  if(currentUser){
+   await loadCloudData();
+   showApp();
+  }else{
+   showLogin();
+  }
+  supabaseClient.auth.onAuthStateChange((event,newSession)=>{
+   currentUser=newSession?.user||null;
+   if(event==="SIGNED_OUT"){
+    showLogin("Anda telah keluar dari akun.");
+   }else if(event==="TOKEN_REFRESHED"&&currentUser){
+    updateAccountButton();
+   }
+  });
+ }catch(error){
+  console.error(error);
+  showLogin("Gagal memeriksa sesi: "+(error.message||"Periksa koneksi Supabase."));
+ }
 }
 
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
@@ -424,7 +545,13 @@ async function importBackup(file){
   data=clean;persist();goHome();showToast("Backup berhasil dipulihkan.");
  }catch(e){showToast("File backup tidak valid atau rusak.")}
 }
-document.getElementById("accountBtn").onclick=accountDialog;
+document.getElementById("accountBtn").onclick=async()=>{
+ if(!supabaseClient)return;
+ const {error}=await supabaseClient.auth.signOut();
+ if(error)showToast("Gagal keluar: "+error.message);
+};
+document.getElementById("authForm").addEventListener("submit",handleAuthSubmit);
+document.getElementById("switchAuth").onclick=()=>setAuthMode(authMode==="login"?"signup":"login");
 document.getElementById("addMenuBtn").onclick=showAddMenu;
 document.getElementById("addCategoryBtn").onclick=()=>categoryForm();
 document.getElementById("addBookmarkBtn").onclick=()=>bookmarkForm();
@@ -450,7 +577,9 @@ function applyTheme(theme){
 let savedTheme="light";
 try{savedTheme=localStorage.getItem("mylink.theme")||"light"}catch(e){}
 applyTheme(savedTheme);
-document.getElementById("themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+const toggleTheme=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+document.getElementById("themeBtn").onclick=toggleTheme;
+document.getElementById("loginThemeBtn").onclick=toggleTheme;
 renderCategories();
 initCloud();
 </script>
