@@ -144,6 +144,7 @@ footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
   <button class="btn" id="themeBtn" title="Ganti tema" aria-label="Aktifkan mode gelap">☾ <span id="themeLabel">Mode gelap</span></button>
   <button class="btn" id="exportBtn" title="Unduh cadangan data">↓ Backup</button>
   <button class="btn" id="importBtn" title="Pulihkan data dari file backup">↑ Import</button>
+  <button class="btn" id="accountBtn" title="Masuk dan sinkronkan data">☁ Login</button>
   <button class="btn primary" id="addMenuBtn">＋ Tambah</button>
  </div>
 </header>
@@ -169,7 +170,7 @@ footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
  </div>
  <div class="bookmark-list" id="bookmarkList"></div>
 </main>
-<footer>MyLink · Gratis digunakan · Data tersimpan di browser perangkat ini</footer>
+<footer id="appFooter">MyLink · Gratis digunakan · Login untuk menyinkronkan bookmark antarperangkat</footer>
 </div>
 
 <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -180,6 +181,8 @@ footer{text-align:center;color:#9aa5b4;font-size:10px;margin-top:36px}
 <input id="importFile" type="file" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
 <script>
 "use strict";
 const STORAGE_KEY="mylink.data.v2";
@@ -204,6 +207,7 @@ const starterData=[
 ];
 const emojiOptions=["▦","▣","✦","⌘","♡","✧","✳","⚙","📁","💼","🎨","💻","📚","🔬","🌐","📌","🧠","🎓","📷","🛒","🎧","✉","🗂","⭐"];
 let data=loadData(),activeSubId=null,modalAction=null,selectedEmoji="▦",toastTimer;
+let supabaseClient=null,currentUser=null,syncTimer=null,cloudChannel=null;
 function uid(){return "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)}
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function loadData(){
@@ -215,7 +219,98 @@ function loadData(){
 function normalize(items){
  return items.map(c=>({id:c.id||uid(),name:String(c.name||"Kategori"),icon:c.icon||"▦",subs:(c.subs||[]).map(s=>({id:s.id||uid(),name:String(s.name||"Subkategori"),bookmarks:(s.bookmarks||[]).map(b=>({id:b.id||uid(),title:String(b.title||"Bookmark"),url:String(b.url||""),desc:String(b.desc||""),icon:b.icon||"↗"}))}))}));
 }
-function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));renderCategories();if(activeSubId)renderDetail()}
+function persist(){
+ localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+ renderCategories();if(activeSubId)renderDetail();
+ if(currentUser&&supabaseClient){
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>saveCloudData(),500);
+ }
+}
+async function saveCloudData(){
+ if(!currentUser||!supabaseClient)return;
+ const {error}=await supabaseClient.from("mylink_data").upsert(
+  {user_id:currentUser.id,data,updated_at:new Date().toISOString()},
+  {onConflict:"user_id"}
+ );
+ if(error){console.error(error);showToast("Gagal menyinkronkan. Periksa koneksi internet.");}
+ else showToast("Bookmark tersinkronisasi ke akun.");
+}
+async function loadCloudData(){
+ if(!currentUser||!supabaseClient)return;
+ const {data:row,error}=await supabaseClient.from("mylink_data")
+  .select("data").eq("user_id",currentUser.id).maybeSingle();
+ if(error){console.error(error);showToast("Data online gagal dimuat.");return;}
+ if(row&&Array.isArray(row.data)){
+  data=normalize(row.data);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+  goHome();renderCategories();
+  if(activeSubId)renderDetail();
+  showToast("Data online berhasil dimuat.");
+ }else{
+  await saveCloudData();
+  showToast("Data lokal disimpan ke akun online.");
+ }
+}
+function updateAccountButton(){
+ const btn=document.getElementById("accountBtn");
+ if(!btn)return;
+ btn.textContent=currentUser?"☁ "+(currentUser.email||"Akun")+" · Keluar":"☁ Login";
+ btn.title=currentUser?"Keluar dari akun MyLink":"Masuk dan sinkronkan data";
+ document.getElementById("appFooter").textContent=currentUser
+  ?"MyLink · Tersinkronisasi dengan akun "+currentUser.email
+  :"MyLink · Login untuk menyinkronkan bookmark antarperangkat";
+}
+function accountDialog(){
+ if(currentUser){
+  if(confirm("Keluar dari akun MyLink? Data online tetap tersimpan.")){
+   supabaseClient.auth.signOut();
+  }
+  return;
+ }
+ if(!supabaseClient){
+  showToast("Konfigurasi Supabase belum diisi. Buka config.js terlebih dahulu.");
+  return;
+ }
+ openModal("Login MyLink",`<p class="muted">Masuk dengan akun yang sama di semua perangkat agar bookmark tersinkronisasi.</p>
+  <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>
+  <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Minimal 6 karakter"></div>
+  <p class="note">Belum punya akun? Klik tombol “Buat akun” di bawah.</p>
+  <button type="button" class="btn" id="signupBtn" style="width:100%">Buat akun baru</button>`,async()=>{
+   const email=document.getElementById("authEmail").value.trim();
+   const password=document.getElementById("authPassword").value;
+   if(!email||!password)return showToast("Masukkan email dan password.");
+   const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)return showToast("Login gagal: "+error.message);
+   closeModal();
+  });
+ document.getElementById("signupBtn").onclick=async()=>{
+  const email=document.getElementById("authEmail").value.trim();
+  const password=document.getElementById("authPassword").value;
+  if(!email||password.length<6)return showToast("Masukkan email dan password minimal 6 karakter.");
+  const {error}=await supabaseClient.auth.signUp({email,password});
+  if(error)return showToast("Pendaftaran gagal: "+error.message);
+  showToast("Pendaftaran berhasil. Cek email jika diminta verifikasi.");
+ };
+}
+async function initCloud(){
+ const cfg=window.MYLINK_SUPABASE_CONFIG||{};
+ if(!cfg.url||!cfg.anonKey||cfg.url.includes("GANTI_")||cfg.anonKey.includes("GANTI_")){
+  updateAccountButton();return;
+ }
+ if(!window.supabase?.createClient){showToast("Koneksi layanan database gagal dimuat.");return;}
+ supabaseClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+ const {data:{session}}=await supabaseClient.auth.getSession();
+ currentUser=session?.user||null;
+ updateAccountButton();
+ if(currentUser)await loadCloudData();
+ supabaseClient.auth.onAuthStateChange((event,session)=>{
+  currentUser=session?.user||null;updateAccountButton();
+  if(currentUser){setTimeout(()=>loadCloudData(),0);}
+  else{showToast("Anda telah keluar dari akun.");}
+ });
+}
+
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]))}
 function findSub(id){for(const cat of data){const sub=cat.subs.find(s=>s.id===id);if(sub)return {cat,sub}}return null}
 function showToast(message){const el=document.getElementById("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400)}
@@ -329,6 +424,7 @@ async function importBackup(file){
   data=clean;persist();goHome();showToast("Backup berhasil dipulihkan.");
  }catch(e){showToast("File backup tidak valid atau rusak.")}
 }
+document.getElementById("accountBtn").onclick=accountDialog;
 document.getElementById("addMenuBtn").onclick=showAddMenu;
 document.getElementById("addCategoryBtn").onclick=()=>categoryForm();
 document.getElementById("addBookmarkBtn").onclick=()=>bookmarkForm();
@@ -356,6 +452,7 @@ try{savedTheme=localStorage.getItem("mylink.theme")||"light"}catch(e){}
 applyTheme(savedTheme);
 document.getElementById("themeBtn").onclick=()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
 renderCategories();
+initCloud();
 </script>
 </body>
 </html>
